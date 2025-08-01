@@ -68,8 +68,12 @@ class ImagePreprocessor(torch.nn.Module):
     
     @torch.no_grad()
     def preprocess_pil_image(self, image: PIL.Image.Image):
-        image = torch.from_numpy(np.asarray(image))
-        image = image.permute(2, 0, 1)[None, ...]
-        image = image.to(self.mean.device)
-        image = image.type(self.mean.dtype)
-        return self.forward(image, inplace=True)
+        image_np = np.asarray(image).copy()
+
+        image_tensor = torch.from_numpy(image_np)
+        # Permute from (H, W, C) to (C, H, W) and add a batch dimension (N=1)
+        image_tensor = image_tensor.permute(2, 0, 1)[None, ...]
+        # Move to the same device as the normalization buffers
+        image_tensor = image_tensor.to(self.mean.device)
+
+        return self.forward(image_tensor, inplace=True)
